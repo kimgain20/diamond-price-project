@@ -41,6 +41,18 @@ def get_carat():
         print("잘못된 입력입니다. 0.20에서 5.01 사이의 숫자를 다시 입력하세요.")
 
 
+def get_budget():
+    while True:
+        try:
+            budget = float(input("최대 예산을 달러로 입력하세요: ").strip())
+            if budget >= 0:
+                return budget
+        except ValueError:
+            pass
+
+        print("잘못된 입력입니다. 0 이상의 숫자를 다시 입력하세요.")
+
+
 def predict_one(carat, cut, color, clarity):
     input_row = pd.DataFrame(
         [[carat, cut, color, clarity]],
@@ -83,10 +95,38 @@ def compare_cuts():
     print(f"가격 차이: ${difference:,.2f}")
 
 
+def find_combinations():
+    carat = get_carat()
+    budget = get_budget()
+
+    cuts = sorted(diamonds["cut"].dropna().unique().tolist())
+    colors = sorted(diamonds["color"].dropna().unique().tolist())
+    clarities = sorted(diamonds["clarity"].dropna().unique().tolist())
+
+    combinations = []
+    for cut in cuts:
+        for color in colors:
+            for clarity in clarities:
+                predicted_price = predict_one(carat, cut, color, clarity)
+                if predicted_price <= budget:
+                    combinations.append((predicted_price, cut, color, clarity))
+
+    combinations.sort(key=lambda combination: combination[0])
+
+    if not combinations:
+        print("예산 이하에 해당하는 조합이 없습니다.")
+        return
+
+    print("예산에 맞는 조합:")
+    for rank, (predicted_price, cut, color, clarity) in enumerate(combinations[:5], start=1):
+        print(f"{rank}. 컷: {cut}, 색상: {color}, 투명도: {clarity}, 예상 가격: ${predicted_price:,.2f}")
+
+
 def main():
     while True:
         print("\n1. 가격 예측")
         print("2. 컷 등급별 가격 비교")
+        print("3. 예산에 맞는 조합 찾기")
         print("0. 종료")
         menu = input("선택하세요: ").strip()
 
@@ -94,11 +134,13 @@ def main():
             predict_price()
         elif menu == "2":
             compare_cuts()
+        elif menu == "3":
+            find_combinations()
         elif menu == "0":
             print("프로그램을 종료합니다.")
             break
         else:
-            print("잘못된 입력입니다. 1, 2 또는 0을 입력하세요.")
+            print("잘못된 입력입니다. 1, 2, 3 또는 0을 입력하세요.")
 
 
 if __name__ == "__main__":
